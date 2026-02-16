@@ -1,9 +1,10 @@
-import { TemplateResult, Runtime } from './types';
+import { TemplateResult } from './types';
 import { MARKER } from './template';
+import type { Runtime } from './types';
 
 const isFunction = (val: any): val is () => any => typeof val === 'function';
 
-export function createRender({ createEffect }: Pick<Runtime, 'createEffect'>) {
+export function createRender({ $effect }: Runtime) {
 
     const nodesFromValue = (value: any): Node[] => {
         if (value === null || value === undefined) {
@@ -69,7 +70,7 @@ export function createRender({ createEffect }: Pick<Runtime, 'createEffect'>) {
                 };
 
                 if (isFunction(value)) {
-                    createEffect(() => update(value()));
+                    $effect(() => update(value()));
                 } else {
                     update(value);
                 }
@@ -102,7 +103,7 @@ export function createRender({ createEffect }: Pick<Runtime, 'createEffect'>) {
                         const DOM_PROPERTIES = ['value', 'checked', 'disabled', 'selected', 'indeterminate'];
                         const isDomProp = DOM_PROPERTIES.includes(attr.name);
 
-                        createEffect(() => {
+                        $effect(() => {
                             if (isSingleBinding) {
                                 const val = valuesForAttr[0];
                                 const resolved = isFunction(val) ? val() : val;

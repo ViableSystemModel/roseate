@@ -1,9 +1,9 @@
-import { createRuntime } from '../../src/index';
+import { Roseate } from '../../src/index';
 
-const { createSignal, html, render } = createRuntime();
+const { $signal, html, render } = Roseate.createRuntime();
 
 function App() {
-    const [count, setCount] = createSignal(0);
+    const [count, setCount] = $signal(0);
     const increment = () => setCount((c) => c + 1);
     const decrement = () => setCount((c) => c - 1);
 

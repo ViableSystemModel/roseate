@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { createRuntime } from '../src/runtime';
+import { Roseate } from '../src/runtime';
 
 /**
  * @vitest-environment jsdom
  */
 describe('RoseateJS Nested Rendering', () => {
     it('should render nested templates', () => {
-        const { html, render } = createRuntime();
+        const { html, render } = Roseate.createRuntime();
         const container = document.createElement('div');
 
         const child = html`<span>Child</span>`;
@@ -18,7 +18,7 @@ describe('RoseateJS Nested Rendering', () => {
     });
 
     it('should render arrays of strings', () => {
-        const { html, render } = createRuntime();
+        const { html, render } = Roseate.createRuntime();
         const container = document.createElement('div');
 
         const items = ['A', 'B', 'C'];
@@ -30,7 +30,7 @@ describe('RoseateJS Nested Rendering', () => {
     });
 
     it('should render arrays of templates', () => {
-        const { html, render } = createRuntime();
+        const { html, render } = Roseate.createRuntime();
         const container = document.createElement('div');
 
         const items = ['A', 'B'];
@@ -42,11 +42,11 @@ describe('RoseateJS Nested Rendering', () => {
     });
 
     it('should update arrays reactively', () => {
-        const { createSignal, html, render } = createRuntime();
-        const [items, setItems] = createSignal(['A']);
+        const { $signal, html, render } = Roseate.createRuntime();
+        const [items, setItems] = $signal(['A']);
         const container = document.createElement('div');
 
-        const template = html`<ul>${createSignal(() => items().map(i => html`<li>${i}</li>`))[0]}</ul>`;
+        const template = html`<ul>${$signal(() => items().map(i => html`<li>${i}</li>`))[0]}</ul>`;
         // Note: The signal usage inside template might need to be wrapped or the map itself is reactive if accessed.
         // In our current implementation, we pass the signal itself.
 

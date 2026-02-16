@@ -1,3 +1,6 @@
+import { createRender } from "./render";
+import { html } from "./template";
+
 export interface Signal<T> {
     (): T;
     (newValue: T): T; // For read/write signals if we want a single function (optional, but solid uses tuple)
@@ -13,12 +16,11 @@ export interface Effect {
 }
 
 export interface Runtime {
-    createSignal: <T>(initialValue: T) => [Accessor<T>, Setter<T>];
-    createEffect: (fn: () => void | (() => void)) => void;
-    createMemo: <T>(fn: () => T) => Accessor<T>;
-    // Templating & Rendering
-    html: (strings: TemplateStringsArray, ...values: any[]) => TemplateResult;
-    render: (template: TemplateResult, container: HTMLElement) => void;
+    $signal: <T>(initialValue: T) => [Accessor<T>, Setter<T>];
+    $effect: (fn: () => (void | (() => void))) => void;
+    $computed: <T>(fn: () => T) => Accessor<T>;
+    html: typeof html;
+    render: ReturnType<typeof createRender>;
 }
 
 export interface TemplateResult {

@@ -1,44 +1,110 @@
-import { createSignal as internalCreateSignal, createEffect as internalCreateEffect, createMemo as internalCreateMemo } from './reactivity';
 import { html } from './template';
 import { createRender } from './render';
-import { Effect, Runtime, Accessor, Setter } from './types';
+import type { Accessor, Setter, Effect, Runtime } from './types';
 
-export function createRuntime(): Runtime {
-    const effectStack: Effect[] = [];
+export class Roseate implements Runtime {
+    public render: ReturnType<typeof createRender>
+    public html: typeof html
 
-    const context = {
-        getRunningEffect: () => effectStack[effectStack.length - 1] || null,
-        pushEffect: (effect: Effect) => effectStack.push(effect),
-        popEffect: () => effectStack.pop(),
-        runInEffect: (effect: Effect, fn: () => void) => {
-            effectStack.push(effect);
-            try {
-                fn();
-            } finally {
-                effectStack.pop();
+    constructor() {
+        this.render = createRender(Roseate.createRuntime(this))
+        this.html = html
+    }
+
+    private effectStack: Effect[] = [];
+
+    private getRunningEffect() {
+        return this.effectStack[this.effectStack.length - 1] || null;
+    }
+
+    private pushEffect(effect: Effect) {
+        this.effectStack.push(effect);
+    }
+
+    private popEffect() {
+        this.effectStack.pop();
+    }
+
+    $signal<T>(initialValue: T): [Accessor<T>, Setter<T>] {
+        let value = initialValue;
+        const subscriptions = new Set<Effect>();
+
+        const read: Accessor<T> = () => {
+            const running = this.getRunningEffect();
+            if (running) {
+                subscriptions.add(running);
+                running.dependencies.add(subscriptions);
             }
-        }
-    };
+            return value;
+        };
 
-    const createSignal = <T>(initialValue: T): [Accessor<T>, Setter<T>] => {
-        return internalCreateSignal(initialValue, context);
-    };
+        const write: Setter<T> = (newValue) => {
+            if (typeof newValue === 'function') {
+                value = (newValue as (prev: T) => T)(value);
+            } else {
+                value = newValue;
+            }
 
-    const createEffect = (fn: () => void | (() => void)) => {
-        internalCreateEffect(fn, context);
-    };
+            // We need to clone to avoid infinite loops if an effect triggers itself
+            const effectsToRun = [...subscriptions];
+            effectsToRun.forEach((effect) => effect.execute());
+            return value;
+        };
 
-    const createMemo = <T>(fn: () => T): Accessor<T> => {
-        return internalCreateMemo(fn, { createSignal, createEffect });
-    };
+        return [read, write];
+    }
 
-    const render = createRender({ createEffect });
+    $effect(fn: () => (void | (() => void))) {
+        const effect: Effect = {
+            execute: () => {
+                // Cleanup dependencies from previous run
+                // Remove this effect from all its dependencies (signals)
+                effect.dependencies.forEach((subs) => {
+                    subs.delete(effect);
+                });
+                effect.dependencies.clear();
+                // Run user-defined cleanup if any
+                if (effect.cleanup) {
+                    effect.cleanup();
+                    effect.cleanup = undefined;
+                }
 
-    return {
-        createSignal,
-        createEffect,
-        createMemo,
-        html,
-        render
-    };
+                this.pushEffect(effect);
+                try {
+                    const potentialCleanup = fn();
+                    if (typeof potentialCleanup === 'function') {
+                        effect.cleanup = potentialCleanup;
+                    }
+                } finally {
+                    this.popEffect();
+                }
+            },
+            dependencies: new Set(),
+        };
+
+        effect.execute();
+    }
+
+    $computed<T>(fn: () => T): Accessor<T> {
+        // undefined is okay here because value will be immediately overwritten
+        const [get, set] = this.$signal<T>(undefined as any);
+
+        this.$effect(() => {
+            set(fn());
+        });
+
+        return get;
+    }
+
+    /** Javascript this-binding bs */
+    static createRuntime(runtime?: Runtime): Runtime {
+        runtime = runtime || new Roseate();
+        return {
+            $signal: runtime.$signal.bind(runtime),
+            $effect: runtime.$effect.bind(runtime),
+            $computed: runtime.$computed.bind(runtime),
+            html: runtime.html,
+            render: runtime.render,
+        };
+    }
 }

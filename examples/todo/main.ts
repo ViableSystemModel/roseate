@@ -1,6 +1,6 @@
-import { createRuntime } from '../../src/index';
+import Roseate from '../../src';
 
-const { createSignal, html, render } = createRuntime();
+const { $signal, html, render } = Roseate.createRuntime();
 
 // We need a simple ID generator
 let idCounter = 0;
@@ -13,15 +13,15 @@ interface Todo {
 }
 
 function TodoApp() {
-    const [todos, setTodos] = createSignal<Todo[]>([]);
-    const [inputValue, setInputValue] = createSignal('');
+    const [todos, setTodos] = $signal<Todo[]>([]);
+    const [inputValue, setInputValue] = $signal('');
 
     const addTodo = (e: Event) => {
         e.preventDefault();
         if (!inputValue().trim()) return;
 
         // Create a signal for the 'completed' state of the new item
-        const [completed, setCompleted] = createSignal(false);
+        const [completed, setCompleted] = $signal(false);
 
         const newTodo: Todo = {
             id: ++idCounter,

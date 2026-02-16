@@ -1,29 +1,29 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createRuntime } from '../src/runtime';
+import { Roseate } from '../src/runtime';
 
 describe('RoseateJS Reactivity', () => {
     it('should create separate runtimes', () => {
-        const r1 = createRuntime();
-        const r2 = createRuntime();
+        const r1 = Roseate.createRuntime();
+        const r2 = Roseate.createRuntime();
         expect(r1).not.toBe(r2);
     });
 
     it('should handle basic signal read/write', () => {
-        const { createSignal } = createRuntime();
-        const [count, setCount] = createSignal(0);
+        const { $signal } = Roseate.createRuntime();
+        const [count, setCount] = $signal(0);
         expect(count()).toBe(0);
         setCount(1);
         expect(count()).toBe(1);
     });
 
     it('should trigger effects on signal change', () => {
-        const { createSignal, createEffect } = createRuntime();
-        const [count, setCount] = createSignal(0);
+        const { $signal, $effect } = Roseate.createRuntime();
+        const [count, setCount] = $signal(0);
 
         let effectBlockCalls = 0;
         let value = 0;
 
-        createEffect(() => {
+        $effect(() => {
             effectBlockCalls++;
             value = count();
         });
@@ -37,9 +37,9 @@ describe('RoseateJS Reactivity', () => {
     });
 
     it('should handle memos', () => {
-        const { createSignal, createMemo } = createRuntime();
-        const [count, setCount] = createSignal(1);
-        const double = createMemo(() => count() * 2);
+        const { $signal, $computed } = Roseate.createRuntime();
+        const [count, setCount] = $signal(1);
+        const double = $computed(() => count() * 2);
 
         expect(double()).toBe(2);
         setCount(2);
@@ -47,15 +47,15 @@ describe('RoseateJS Reactivity', () => {
     });
 
     it('should properly cleanup dependencies', () => {
-        const { createSignal, createEffect } = createRuntime();
-        const [a, setA] = createSignal(true);
-        const [b, setB] = createSignal('B');
-        const [c, setC] = createSignal('C');
+        const { $signal, $effect } = Roseate.createRuntime();
+        const [a, setA] = $signal(true);
+        const [b, setB] = $signal('B');
+        const [c, setC] = $signal('C');
 
         let result = '';
         const fn = vi.fn();
 
-        createEffect(() => {
+        $effect(() => {
             fn();
             result = a() ? b() : c();
         });
@@ -87,14 +87,14 @@ describe('RoseateJS Reactivity', () => {
     });
 
     it('should allow nested effects', () => {
-        const { createSignal, createEffect } = createRuntime();
-        const [count, setCount] = createSignal(0);
+        const { $signal, $effect } = Roseate.createRuntime();
+        const [count, setCount] = $signal(0);
         let outerConfig = 0;
         let innerConfig = 0;
 
-        createEffect(() => {
+        $effect(() => {
             outerConfig++;
-            createEffect(() => {
+            $effect(() => {
                 innerConfig++;
                 count();
             });
